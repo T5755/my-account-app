@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#007AFF;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0055D4;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="coin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFD60A;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#FF9F0A;stop-opacity:1" />
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+  <!-- Background circle -->
+  <circle cx="256" cy="256" r="230" fill="url(#bg)" filter="url(#shadow)"/>
+  <!-- Wallet body -->
+  <rect x="120" y="180" width="272" height="180" rx="24" ry="24" fill="#FFFFFF" opacity="0.95"/>
+  <rect x="120" y="180" width="272" height="180" rx="24" ry="24" fill="none" stroke="#E5E5EA" stroke-width="2"/>
+  <!-- Wallet flap -->
+  <path d="M120 220 Q120 180 160 180 L352 180 Q392 180 392 220 L392 240 L120 240 Z" fill="#F2F2F7"/>
+  <path d="M120 220 Q120 180 160 180 L352 180 Q392 180 392 220 L392 240 L120 240 Z" fill="none" stroke="#E5E5EA" stroke-width="1.5"/>
+  <!-- Wallet clasp -->
+  <rect x="340" y="260" width="60" height="40" rx="12" ry="12" fill="#007AFF"/>
+  <circle cx="370" cy="280" r="8" fill="#FFFFFF"/>
+  <!-- Coin -->
+  <circle cx="200" cy="300" r="36" fill="url(#coin)" filter="url(#shadow)"/>
+  <text x="200" y="312" text-anchor="middle" font-family="-apple-system, SF Pro Display, Helvetica, Arial, sans-serif" font-size="32" font-weight="bold" fill="#996600">¥</text>
+  <!-- Second coin slightly behind -->
+  <circle cx="170" cy="285" r="28" fill="#FFD60A" opacity="0.6"/>
+  <!-- Sparkle effects -->
+  <circle cx="320" cy="195" r="4" fill="#FFFFFF" opacity="0.8"/>
+  <circle cx="340" cy="210" r="2.5" fill="#FFFFFF" opacity="0.6"/>
+  <circle cx="305" cy="215" r="3" fill="#FFFFFF" opacity="0.5"/>
+</svg>

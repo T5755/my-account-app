@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="小账本">
+  <meta name="theme-color" content="#007AFF">
+  <title>小账本</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <style>
+    /* ========== CSS Reset & Base ========== */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --primary: #007AFF;
+      --primary-light: rgba(0, 122, 255, 0.1);
+      --income: #34C759;
+      --income-light: rgba(52, 199, 89, 0.1);
+      --expense: #FF3B30;
+      --expense-light: rgba(255, 59, 48, 0.1);
+      --bg: #F2F2F7;
+      --card-bg: #FFFFFF;
+      --text-primary: #000000;
+      --text-secondary: #8E8E93;
+      --text-tertiary: #AEAEB2;
+      --separator: rgba(60, 60, 67, 0.1);
+      --tab-bg: rgba(249, 249, 249, 0.94);
+      --input-bg: #FFFFFF;
+      --overlay: rgba(0, 0, 0, 0.4);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.12);
+      --radius: 12px;
+      --radius-lg: 16px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'PingFang SC', sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #000000;
+      --card-bg: #1C1C1E;
+      --text-primary: #FFFFFF;
+      --text-secondary: #8E8E93;
+      --text-tertiary: #48484A;
+      --separator: rgba(84, 84, 88, 0.65);
+      --tab-bg: rgba(28, 28, 30, 0.94);
+      --input-bg: #1C1C1E;
+      --overlay: rgba(0, 0, 0, 0.6);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+      --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text-primary);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      position: relative;
+    }
+
+    /* ========== App Container ========== */
+    #app {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      max-width: 430px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    /* ========== Header ========== */
+    .header {
+      padding: calc(var(--safe-top) + 12px) 20px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      position: relative;
+      z-index: 10;
+    }
+
+    .header h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: var(--card-bg);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s, opacity 0.2s;
+      font-size: 16px;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+      opacity: 0.7;
+    }
+
+    /* ========== Tab Content ========== */
+    .tab-content {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tab-page {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 0 16px 16px;
+      display: none;
+    }
+
+    .tab-page.active {
+      display: block;
+    }
+
+    /* ========== Bottom Tab Bar ========== */
+    .tab-bar {
+      display: flex;
+      background: var(--tab-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 0.5px solid var(--separator);
+      padding-bottom: var(--safe-bottom);
+      position: relative;
+      z-index: 100;
+    }
+
+    .tab-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 0 6px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      border: none;
+      background: none;
+      color: var(--text-tertiary);
+      font-family: var(--font);
+    }
+
+    .tab-item.active {
+      color: var(--primary);
+    }
+
+    .tab-item svg {
+      width: 24px;
+      height: 24px;
+      margin-bottom: 2px;
+    }
+
+    .tab-item span {
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    /* ========== Add Page ========== */
+    .type-switch {
+      display: flex;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 3px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .type-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font);
+    }
+
+    .type-btn.active-expense {
+      background: var(--expense-light);
+      color: var(--expense);
+    }
+
+    .type-btn.active-income {
+      background: var(--income-light);
+      color: var(--income);
+    }
+
+    .amount-display {
+      text-align: center;
+      padding: 24px 0;
+    }
+
+    .amount-display .label {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .amount-display .value {
+      font-size: 48px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .amount-display .value.expense { color: var(--expense); }
+    .amount-display .value.income { color: var(--income); }
+
+    .amount-display .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 40px;
+      background: var(--primary);
+      animation: blink 1s infinite;
+      vertical-align: middle;
+      margin-left: 2px;
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .category-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      padding: 10px 4px;
+      border-radius: var(--radius);
+      transition: all 0.2s;
+      border: none;
+      background: none;
+      font-family: var(--font);
+    }
+
+    .category-item:active {
+      transform: scale(0.92);
+    }
+
+    .category-item .icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      transition: all 0.2s;
+    }
+
+    .category-item.selected .icon {
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+
+    .category-item span {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .category-item.selected span {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--input-bg);
+      color: var(--text-primary);
+      font-size: 16px;
+      font-family: var(--font);
+      box-shadow: var(--shadow);
+      outline: none;
+      transition: box-shadow 0.2s;
+    }
+
+    .form-input:focus {
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+
+    .form-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .form-row .form-group {
+      flex: 1;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: var(--font);
+      margin-top: 8px;
+    }
+
+    .submit-btn:active {
+      transform: scale(0.98);
+      opacity: 0.9;
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ========== Numpad ========== */
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 8px 0;
+      margin-top: 12px;
+    }
+
+    .numpad-key {
+      padding: 14px 0;
+      border: none;
+      border-radius: 10px;
+      background: var(--card-bg);
+      color: var(--text-primary);
+      font-size: 22px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: var(--font);
+      box-shadow: var(--shadow);
+    }
+
+    .numpad-key:active {
+      transform: scale(0.95);
+      opacity: 0.7;
+    }
+
+    .numpad-key.key-confirm {
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .numpad-key.key-delete {
+      background: transparent;
+      box-shadow: none;
+      color: var(--text-secondary);
+    }
+
+    /* ========== Bill List Page ========== */
+    .month-selector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 12px 0;
+    }
+
+    .month-selector button {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: var(--card-bg);
+      color: var(--text-primary);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow);
+    }
+
+    .month-selector button:active {
+      transform: scale(0.92);
+    }
+
+    .month-selector .month-text {
+      font-size: 17px;
+      font-weight: 600;
+      min-width: 120px;
+      text-align: center;
+    }
+
+    .summary-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-around;
+    }
+
+    .summary-item {
+      text-align: center;
+    }
+
+    .summary-item .summary-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .summary-item .summary-value {
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-item .summary-value.income { color: var(--income); }
+    .summary-item .summary-value.expense { color: var(--expense); }
+
+    .date-group {
+      margin-bottom: 16px;
+    }
+
+    .date-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 4px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .date-header .day-total {
+      font-weight: 400;
+      font-size: 13px;
+    }
+
+    .bill-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: transform 0.2s;
+    }
+
+    .bill-card:active {
+      transform: scale(0.98);
+    }
+
+    .bill-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .bill-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .bill-info .bill-category {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .bill-info .bill-note {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bill-amount {
+      font-size: 17px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .bill-amount.income { color: var(--income); }
+    .bill-amount.expense { color: var(--expense); }
+
+    .bill-actions {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .bill-action-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-tertiary);
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bill-action-btn:active {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .bill-action-btn.delete:active {
+      background: var(--expense-light);
+      color: var(--expense);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-tertiary);
+    }
+
+    .empty-state .empty-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+    }
+
+    .empty-state p {
+      font-size: 15px;
+    }
+
+    /* ========== Stats Page ========== */
+    .stats-summary {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stats-summary h3 {
+      font-size: 15px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      font-weight: 500;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      flex: 1;
+      text-align: center;
+      padding: 12px;
+      border-radius: var(--radius);
+    }
+
+    .stat-box.income-box { background: var(--income-light); }
+    .stat-box.expense-box { background: var(--expense-light); }
+
+    .stat-box .stat-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .stat-box .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-box .stat-value.income { color: var(--income); }
+    .stat-box .stat-value.expense { color: var(--expense); }
+
+    .balance-bar {
+      height: 8px;
+      border-radius: 4px;
+      background: var(--expense-light);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .balance-bar .income-bar {
+      height: 100%;
+      border-radius: 4px;
+      background: var(--income);
+      transition: width 0.5s ease;
+    }
+
+    .balance-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    .chart-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .chart-card h3 {
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .chart-container {
+      position: relative;
+      width: 100%;
+      max-width: 280px;
+      margin: 0 auto;
+    }
+
+    .category-list {
+      margin-top: 16px;
+    }
+
+    .category-stat-item {
+      display: flex;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 0.5px solid var(--separator);
+    }
+
+    .category-stat-item:last-child {
+      border-bottom: none;
+    }
+
+    .category-stat-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      margin-right: 10px;
+      flex-shrink: 0;
+    }
+
+    .category-stat-info {
+      flex: 1;
+    }
+
+    .category-stat-name {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .category-stat-bar-bg {
+      height: 4px;
+      border-radius: 2px;
+      background: var(--separator);
+      margin-top: 4px;
+      overflow: hidden;
+    }
+
+    .category-stat-bar {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.5s ease;
+    }
+
+    .category-stat-amount {
+      font-size: 14px;
+      font-weight: 600;
+      flex-shrink: 0;
+      margin-left: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .category-stat-percent {
+      font-size: 11px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+      margin-left: 8px;
+      min-width: 36px;
+      text-align: right;
+    }
+
+    /* ========== Modal ========== */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--overlay);
+      z-index: 200;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--card-bg);
+      border-radius: 16px 16px 0 0;
+      width: 100%;
+      max-width: 430px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-handle {
+      width: 36px;
+      height: 5px;
+      border-radius: 3px;
+      background: var(--text-tertiary);
+      margin: 0 auto 16px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .modal-actions button {
+      flex: 1;
+      padding: 14px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: all 0.2s;
+    }
+
+    .modal-actions .btn-cancel {
+      background: var(--bg);
+      color: var(--text-primary);
+    }
+
+    .modal-actions .btn-confirm {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .modal-actions .btn-danger {
+      background: var(--expense);
+      color: #FFFFFF;
+    }
+
+    /* ========== Toast ========== */
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 60px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: var(--card-bg);
+      color: var(--text-primary);
+      padding: 12px 24px;
+      border-radius: 24px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      z-index: 300;
+      opacity: 0;
+      transition: all 0.3s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ========== Scrollbar ========== */
+    .tab-page::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-page {
+      scrollbar-width: none;
+    }
+
+    /* ========== Utility ========== */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <div class="header">
+      <h1 id="headerTitle">小账本</h1>
+      <div class="header-actions">
+        <button class="icon-btn" id="themeToggle" title="切换主题">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tab Content -->
+    <div class="tab-content">
+      <!-- Add Record Page -->
+      <div class="tab-page active" id="page-add">
+        <div class="type-switch">
+          <button class="type-btn active-expense" id="btn-expense" onclick="switchType('expense')">支出</button>
+          <button class="type-btn" id="btn-income" onclick="switchType('income')">收入</button>
+        </div>
+
+        <div class="amount-display">
+          <div class="label">金额 (元)</div>
+          <div class="value expense" id="amountDisplay">
+            0<span class="cursor"></span>
+          </div>
+        </div>
+
+        <div class="category-grid" id="categoryGrid"></div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>备注</label>
+            <input type="text" class="form-input" id="noteInput" placeholder="添加备注...">
+          </div>
+          <div class="form-group">
+            <label>日期</label>
+            <input type="date" class="form-input" id="dateInput">
+          </div>
+        </div>
+
+        <div class="numpad" id="numpad">
+          <button class="numpad-key" onclick="inputNum('1')">1</button>
+          <button class="numpad-key" onclick="inputNum('2')">2</button>
+          <button class="numpad-key" onclick="inputNum('3')">3</button>
+          <button class="numpad-key key-delete" onclick="inputDelete()">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+              <line x1="18" y1="9" x2="12" y2="15"></line>
+              <line x1="12" y1="9" x2="18" y2="15"></line>
+            </svg>
+          </button>
+          <button class="numpad-key" onclick="inputNum('4')">4</button>
+          <button class="numpad-key" onclick="inputNum('5')">5</button>
+          <button class="numpad-key" onclick="inputNum('6')">6</button>
+          <button class="numpad-key key-confirm" onclick="saveRecord()">记一笔</button>
+          <button class="numpad-key" onclick="inputNum('7')">7</button>
+          <button class="numpad-key" onclick="inputNum('8')">8</button>
+          <button class="numpad-key" onclick="inputNum('9')">9</button>
+          <button class="numpad-key" onclick="inputDot()">.</button>
+          <button class="numpad-key" onclick="inputNum('0')">0</button>
+          <button class="numpad-key" onclick="inputNum('00')">00</button>
+          <button class="numpad-key key-delete" onclick="inputClear()">C</button>
+        </div>
+      </div>
+
+      <!-- Bill List Page -->
+      <div class="tab-page" id="page-bills">
+        <div class="month-selector">
+          <button onclick="changeMonth(-1)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <span class="month-text" id="billMonthText"></span>
+          <button onclick="changeMonth(1)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+
+        <div class="summary-card" id="billSummary"></div>
+        <div id="billList"></div>
+      </div>
+
+      <!-- Stats Page -->
+      <div class="tab-page" id="page-stats">
+        <div class="month-selector">
+          <button onclick="changeStatsMonth(-1)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <span class="month-text" id="statsMonthText"></span>
+          <button onclick="changeStatsMonth(1)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+
+        <div class="stats-summary" id="statsSummary"></div>
+        <div class="chart-card">
+          <h3>支出分类</h3>
+          <div class="chart-container">
+            <canvas id="expenseChart"></canvas>
+          </div>
+          <div class="category-list" id="expenseCategoryList"></div>
+        </div>
+        <div class="chart-card">
+          <h3>收入分类</h3>
+          <div class="chart-container">
+            <canvas id="incomeChart"></canvas>
+          </div>
+          <div class="category-list" id="incomeCategoryList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Tab Bar -->
+    <div class="tab-bar">
+      <button class="tab-item active" data-tab="add" onclick="switchTab('add')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="16"></line>
+          <line x1="8" y1="12" x2="16" y2="12"></line>
+        </svg>
+        <span>记账</span>
+      </button>
+      <button class="tab-item" data-tab="bills" onclick="switchTab('bills')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <polyline points="10 9 9 9 8 9"></polyline>
+        </svg>
+        <span>账单</span>
+      </button>
+      <button class="tab-item" data-tab="stats" onclick="switchTab('stats')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        <span>统计</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal-overlay" id="editModal">
+    <div class="modal-content">
+      <div class="modal-handle"></div>
+      <div class="modal-title">编辑记录</div>
+      <div class="type-switch" style="margin-bottom:16px;">
+        <button class="type-btn" id="edit-btn-expense" onclick="editSwitchType('expense')">支出</button>
+        <button class="type-btn" id="edit-btn-income" onclick="editSwitchType('income')">收入</button>
+      </div>
+      <div class="form-group">
+        <label>金额</label>
+        <input type="number" class="form-input" id="editAmount" step="0.01" min="0" placeholder="0.00">
+      </div>
+      <div class="category-grid" id="editCategoryGrid" style="margin-bottom:16px;"></div>
+      <div class="form-group">
+        <label>备注</label>
+        <input type="text" class="form-input" id="editNote" placeholder="添加备注...">
+      </div>
+      <div class="form-group">
+        <label>日期</label>
+        <input type="date" class="form-input" id="editDate">
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeEditModal()">取消</button>
+        <button class="btn-confirm" onclick="confirmEdit()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal-content">
+      <div class="modal-handle"></div>
+      <div class="modal-title">确认删除</div>
+      <p style="text-align:center;color:var(--text-secondary);margin-bottom:20px;font-size:15px;">确定要删除这条记录吗？此操作不可撤销。</p>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeDeleteModal()">取消</button>
+        <button class="btn-danger" onclick="confirmDelete()">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <script>
+    // ========== Data & State ==========
+    const CATEGORIES = {
+      expense: [
+        { id: 'food',      name: '餐饮', icon: '🍜', color: '#FF9500' },
+        { id: 'transport',  name: '交通', icon: '🚗', color: '#007AFF' },
+        { id: 'shopping',   name: '购物', icon: '🛍️', color: '#FF2D55' },
+        { id: 'entertain',  name: '娱乐', icon: '🎮', color: '#AF52DE' },
+        { id: 'housing',    name: '住房', icon: '🏠', color: '#34C759' },
+        { id: 'medical',    name: '医疗', icon: '💊', color: '#FF3B30' },
+        { id: 'education',  name: '教育', icon: '📚', color: '#5AC8FA' },
+        { id: 'other_exp',  name: '其他', icon: '📦', color: '#8E8E93' }
+      ],
+      income: [
+        { id: 'salary',     name: '工资', icon: '💰', color: '#34C759' },
+        { id: 'bonus',      name: '奖金', icon: '🎁', color: '#FF9500' },
+        { id: 'invest',     name: '投资', icon: '📈', color: '#007AFF' },
+        { id: 'parttime',   name: '兼职', icon: '💼', color: '#AF52DE' },
+        { id: 'refund',     name: '退款', icon: '↩️', color: '#5AC8FA' },
+        { id: 'redpacket',  name: '红包', icon: '🧧', color: '#FF2D55' },
+        { id: 'transfer',   name: '转账', icon: '💳', color: '#FF9500' },
+        { id: 'other_inc',  name: '其他', icon: '📦', color: '#8E8E93' }
+      ]
+    };
+
+    let records = JSON.parse(localStorage.getItem('records') || '[]');
+    let currentType = 'expense';
+    let currentCategory = 'food';
+    let amountStr = '';
+    let currentTab = 'add';
+    let billViewDate = new Date();
+    let statsViewDate = new Date();
+    let editingId = null;
+    let deletingId = null;
+    let editType = 'expense';
+    let editCategory = '';
+    let expenseChartInstance = null;
+    let incomeChartInstance = null;
+
+    // ========== Init ==========
+    function init() {
+      // Set default date to today
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('dateInput').value = today;
+
+      // Load theme
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+
+      // Render categories
+      renderCategories();
+
+      // Register SW
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
+    // ========== Theme ==========
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+    });
+
+    // ========== Tab Switch ==========
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+      document.getElementById('page-' + tab).classList.add('active');
+      document.querySelector(`.tab-item[data-tab="${tab}"]`).classList.add('active');
+
+      if (tab === 'bills') renderBillList();
+      if (tab === 'stats') renderStats();
+    }
+
+    // ========== Type Switch ==========
+    function switchType(type) {
+      currentType = type;
+      const btnE = document.getElementById('btn-expense');
+      const btnI = document.getElementById('btn-income');
+      const display = document.getElementById('amountDisplay');
+
+      btnE.className = 'type-btn' + (type === 'expense' ? ' active-expense' : '');
+      btnI.className = 'type-btn' + (type === 'income' ? ' active-income' : '');
+      display.className = 'value ' + type;
+
+      // Set default category
+      currentCategory = CATEGORIES[type][0].id;
+      renderCategories();
+    }
+
+    // ========== Categories ==========
+    function renderCategories() {
+      const grid = document.getElementById('categoryGrid');
+      const cats = CATEGORIES[currentType];
+      grid.innerHTML = cats.map(c => `
+        <button class="category-item ${c.id === currentCategory ? 'selected' : ''}" onclick="selectCategory('${c.id}')">
+          <div class="icon" style="background:${c.color}20;">${c.icon}</div>
+          <span>${c.name}</span>
+        </button>
+      `).join('');
+    }
+
+    function selectCategory(id) {
+      currentCategory = id;
+      renderCategories();
+    }
+
+    // ========== Numpad ==========
+    function inputNum(n) {
+      if (amountStr.includes('.') && n === '00') return;
+      if (amountStr.includes('.') && amountStr.split('.')[1].length >= 2) return;
+      if (amountStr.length >= 10) return;
+      if (amountStr === '0' && n !== '.') amountStr = '';
+      amountStr += n;
+      updateAmountDisplay();
+    }
+
+    function inputDot() {
+      if (amountStr.includes('.')) return;
+      if (amountStr === '') amountStr = '0';
+      amountStr += '.';
+      updateAmountDisplay();
+    }
+
+    function inputDelete() {
+      amountStr = amountStr.slice(0, -1);
+      updateAmountDisplay();
+    }
+
+    function inputClear() {
+      amountStr = '';
+      updateAmountDisplay();
+    }
+
+    function updateAmountDisplay() {
+      const display = document.getElementById('amountDisplay');
+      const val = amountStr || '0';
+      display.innerHTML = val + '<span class="cursor"></span>';
+    }
+
+    // ========== Save Record ==========
+    function saveRecord() {
+      const amount = parseFloat(amountStr);
+      if (!amount || amount <= 0) {
+        showToast('请输入金额');
+        return;
+      }
+
+      const note = document.getElementById('noteInput').value.trim();
+      const date = document.getElementById('dateInput').value;
+      if (!date) {
+        showToast('请选择日期');
+        return;
+      }
+
+      const record = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        type: currentType,
+        category: currentCategory,
+        amount: Math.round(amount * 100) / 100,
+        note: note,
+        date: date,
+        createdAt: Date.now()
+      };
+
+      records.push(record);
+      saveRecords();
+
+      // Reset form
+      amountStr = '';
+      updateAmountDisplay();
+      document.getElementById('noteInput').value = '';
+      currentCategory = CATEGORIES[currentType][0].id;
+      renderCategories();
+
+      showToast('记录成功');
+    }
+
+    function saveRecords() {
+      localStorage.setItem('records', JSON.stringify(records));
+    }
+
+    // ========== Bill List ==========
+    function changeMonth(delta) {
+      billViewDate.setMonth(billViewDate.getMonth() + delta);
+      renderBillList();
+    }
+
+    function renderBillList() {
+      const year = billViewDate.getFullYear();
+      const month = billViewDate.getMonth();
+      document.getElementById('billMonthText').textContent = `${year}年${month + 1}月`;
+
+      const monthRecords = records.filter(r => {
+        const d = new Date(r.date);
+        return d.getFullYear() === year && d.getMonth() === month;
+      }).sort((a, b) => new Date(b.date) - new Date(a.date) || b.createdAt - a.createdAt);
+
+      // Summary
+      const incomeCount = monthRecords.filter(r => r.type === 'income').length;
+      const expenseCount = monthRecords.filter(r => r.type === 'expense').length;
+      const totalIncome = monthRecords.filter(r => r.type === 'income').reduce((s, r) => s + r.amount, 0);
+      const totalExpense = monthRecords.filter(r => r.type === 'expense').reduce((s, r) => s + r.amount, 0);
+
+      document.getElementById('billSummary').innerHTML = `
+        <div class="summary-item">
+          <div class="summary-label">收入</div>
+          <div class="summary-value income">+${formatMoney(totalIncome)}</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">支出</div>
+          <div class="summary-value expense">-${formatMoney(totalExpense)}</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">结余</div>
+          <div class="summary-value" style="color:${totalIncome - totalExpense >= 0 ? 'var(--income)' : 'var(--expense)'}">${totalIncome - totalExpense >= 0 ? '+' : ''}${formatMoney(totalIncome - totalExpense)}</div>
+        </div>
+      `;
+
+      // Group by date
+      const groups = {};
+      monthRecords.forEach(r => {
+        if (!groups[r.date]) groups[r.date] = [];
+        groups[r.date].push(r);
+      });
+
+      const listEl = document.getElementById('billList');
+
+      if (Object.keys(groups).length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📝</div>
+            <p>暂无记录</p>
+          </div>
+        `;
+        return;
+      }
+
+      let html = '';
+      Object.keys(groups).sort((a, b) => b.localeCompare(a)).forEach(date => {
+        const dayRecords = groups[date];
+        const dayExpense = dayRecords.filter(r => r.type === 'expense').reduce((s, r) => s + r.amount, 0);
+        const dayIncome = dayRecords.filter(r => r.type === 'income').reduce((s, r) => s + r.amount, 0);
+
+        const d = new Date(date);
+        const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+        const dateStr = `${d.getMonth() + 1}月${d.getDate()}日 周${weekDays[d.getDay()]}`;
+
+        let dayTotalStr = '';
+        if (dayExpense > 0) dayTotalStr += `支 ${formatMoney(dayExpense)}`;
+        if (dayIncome > 0) dayTotalStr += `${dayTotalStr ? '  ' : ''}收 ${formatMoney(dayIncome)}`;
+
+        html += `<div class="date-group">
+          <div class="date-header">
+            <span>${dateStr}</span>
+            <span class="day-total">${dayTotalStr}</span>
+          </div>`;
+
+        dayRecords.forEach(r => {
+          const cat = getCategoryInfo(r.type, r.category);
+          html += `
+            <div class="bill-card">
+              <div class="bill-icon" style="background:${cat.color}20;">${cat.icon}</div>
+              <div class="bill-info">
+                <div class="bill-category">${cat.name}</div>
+                <div class="bill-note">${r.note || '-'}</div>
+              </div>
+              <div class="bill-amount ${r.type}">${r.type === 'income' ? '+' : '-'}${formatMoney(r.amount)}</div>
+              <div class="bill-actions">
+                <button class="bill-action-btn" onclick="openEditModal('${r.id}')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                </button>
+                <button class="bill-action-btn delete" onclick="openDeleteModal('${r.id}')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                </button>
+              </div>
+            </div>`;
+        });
+
+        html += '</div>';
+      });
+
+      listEl.innerHTML = html;
+    }
+
+    // ========== Edit Modal ==========
+    function openEditModal(id) {
+      editingId = id;
+      const record = records.find(r => r.id === id);
+      if (!record) return;
+
+      editType = record.type;
+      editCategory = record.category;
+
+      document.getElementById('editAmount').value = record.amount;
+      document.getElementById('editNote').value = record.note || '';
+      document.getElementById('editDate').value = record.date;
+
+      updateEditTypeUI();
+      renderEditCategories();
+
+      document.getElementById('editModal').classList.add('show');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.remove('show');
+      editingId = null;
+    }
+
+    function editSwitchType(type) {
+      editType = type;
+      editCategory = CATEGORIES[type][0].id;
+      updateEditTypeUI();
+      renderEditCategories();
+    }
+
+    function updateEditTypeUI() {
+      const btnE = document.getElementById('edit-btn-expense');
+      const btnI = document.getElementById('edit-btn-income');
+      btnE.className = 'type-btn' + (editType === 'expense' ? ' active-expense' : '');
+      btnI.className = 'type-btn' + (editType === 'income' ? ' active-income' : '');
+    }
+
+    function renderEditCategories() {
+      const grid = document.getElementById('editCategoryGrid');
+      const cats = CATEGORIES[editType];
+      grid.innerHTML = cats.map(c => `
+        <button class="category-item ${c.id === editCategory ? 'selected' : ''}" onclick="selectEditCategory('${c.id}')">
+          <div class="icon" style="background:${c.color}20;">${c.icon}</div>
+          <span>${c.name}</span>
+        </button>
+      `).join('');
+    }
+
+    function selectEditCategory(id) {
+      editCategory = id;
+      renderEditCategories();
+    }
+
+    function confirmEdit() {
+      if (!editingId) return;
+      const amount = parseFloat(document.getElementById('editAmount').value);
+      if (!amount || amount <= 0) {
+        showToast('请输入有效金额');
+        return;
+      }
+
+      const record = records.find(r => r.id === editingId);
+      if (!record) return;
+
+      record.type = editType;
+      record.category = editCategory;
+      record.amount = Math.round(amount * 100) / 100;
+      record.note = document.getElementById('editNote').value.trim();
+      record.date = document.getElementById('editDate').value;
+
+      saveRecords();
+      closeEditModal();
+      renderBillList();
+      showToast('修改成功');
+    }
+
+    // ========== Delete Modal ==========
+    function openDeleteModal(id) {
+      deletingId = id;
+      document.getElementById('deleteModal').classList.add('show');
+    }
+
+    function closeDeleteModal() {
+      document.getElementById('deleteModal').classList.remove('show');
+      deletingId = null;
+    }
+
+    function confirmDelete() {
+      if (!deletingId) return;
+      records = records.filter(r => r.id !== deletingId);
+      saveRecords();
+      closeDeleteModal();
+      renderBillList();
+      showToast('已删除');
+    }
+
+    // ========== Stats ==========
+    function changeStatsMonth(delta) {
+      statsViewDate.setMonth(statsViewDate.getMonth() + delta);
+      renderStats();
+    }
+
+    function renderStats() {
+      const year = statsViewDate.getFullYear();
+      const month = statsViewDate.getMonth();
+      document.getElementById('statsMonthText').textContent = `${year}年${month + 1}月`;
+
+      const monthRecords = records.filter(r => {
+        const d = new Date(r.date);
+        return d.getFullYear() === year && d.getMonth() === month;
+      });
+
+      const totalIncome = monthRecords.filter(r => r.type === 'income').reduce((s, r) => s + r.amount, 0);
+      const totalExpense = monthRecords.filter(r => r.type === 'expense').reduce((s, r) => s + r.amount, 0);
+      const balance = totalIncome - totalExpense;
+
+      const total = totalIncome + totalExpense;
+      const incomePercent = total > 0 ? (totalIncome / total * 100) : 0;
+
+      document.getElementById('statsSummary').innerHTML = `
+        <h3>月度概览</h3>
+        <div class="stats-row">
+          <div class="stat-box income-box">
+            <div class="stat-label">总收入</div>
+            <div class="stat-value income">+${formatMoney(totalIncome)}</div>
+          </div>
+          <div class="stat-box expense-box">
+            <div class="stat-label">总支出</div>
+            <div class="stat-value expense">-${formatMoney(totalExpense)}</div>
+          </div>
+        </div>
+        <div class="balance-bar">
+          <div class="income-bar" style="width:${incomePercent}%"></div>
+        </div>
+        <div class="balance-label">
+          <span>结余: ${balance >= 0 ? '+' : ''}${formatMoney(balance)}</span>
+          <span>${incomeCount}笔收入 / ${expenseCount}笔支出</span>
+        </div>
+      `;
+
+      // Expense chart
+      renderPieChart('expense', monthRecords);
+      renderPieChart('income', monthRecords);
+    }
+
+    function renderPieChart(type, monthRecords) {
+      const filtered = monthRecords.filter(r => r.type === type);
+      const canvasId = type === 'expense' ? 'expenseChart' : 'incomeChart';
+      const listId = type === 'expense' ? 'expenseCategoryList' : 'incomeCategoryList';
+      const chartInstanceRef = type === 'expense' ? 'expenseChartInstance' : 'incomeChartInstance';
+
+      // Group by category
+      const catMap = {};
+      filtered.forEach(r => {
+        if (!catMap[r.category]) catMap[r.category] = 0;
+        catMap[r.category] += r.amount;
+      });
+
+      const cats = CATEGORIES[type];
+      const entries = cats
+        .filter(c => catMap[c.id])
+        .map(c => ({ ...c, total: catMap[c.id] }))
+        .sort((a, b) => b.total - a.total);
+
+      const total = entries.reduce((s, e) => s + e.total, 0);
+
+      // Destroy old chart
+      if (type === 'expense' && expenseChartInstance) {
+        expenseChartInstance.destroy();
+        expenseChartInstance = null;
+      }
+      if (type === 'income' && incomeChartInstance) {
+        incomeChartInstance.destroy();
+        incomeChartInstance = null;
+      }
+
+      // Render chart
+      const ctx = document.getElementById(canvasId).getContext('2d');
+
+      if (entries.length === 0) {
+        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+        document.getElementById(listId).innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-tertiary);font-size:14px;">暂无数据</div>';
+        return;
+      }
+
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const textColor = isDark ? '#FFFFFF' : '#000000';
+
+      const chart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: entries.map(e => e.name),
+          datasets: [{
+            data: entries.map(e => e.total),
+            backgroundColor: entries.map(e => e.color),
+            borderWidth: 2,
+            borderColor: isDark ? '#1C1C1E' : '#FFFFFF',
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          cutout: '60%',
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const val = context.parsed;
+                  const pct = ((val / total) * 100).toFixed(1);
+                  return ` ${context.label}: ${formatMoney(val)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      if (type === 'expense') expenseChartInstance = chart;
+      else incomeChartInstance = chart;
+
+      // Render category list
+      document.getElementById(listId).innerHTML = entries.map(e => {
+        const pct = ((e.total / total) * 100).toFixed(1);
+        return `
+          <div class="category-stat-item">
+            <div class="category-stat-icon" style="background:${e.color}20;">${e.icon}</div>
+            <div class="category-stat-info">
+              <div class="category-stat-name">${e.name}</div>
+              <div class="category-stat-bar-bg">
+                <div class="category-stat-bar" style="width:${pct}%;background:${e.color};"></div>
+              </div>
+            </div>
+            <div class="category-stat-amount">${formatMoney(e.total)}</div>
+            <div class="category-stat-percent">${pct}%</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ========== Helpers ==========
+    function getCategoryInfo(type, categoryId) {
+      const cats = CATEGORIES[type] || [];
+      return cats.find(c => c.id === categoryId) || { name: '未知', icon: '❓', color: '#8E8E93' };
+    }
+
+    function formatMoney(n) {
+      return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    // Close modals on overlay click
+    document.getElementById('editModal').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('editModal')) closeEditModal();
+    });
+    document.getElementById('deleteModal').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('deleteModal')) closeDeleteModal();
+    });
+
+    // Init
+    init();
+  </script>
+</body>
+</html>
